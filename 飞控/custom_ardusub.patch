@@ -1,0 +1,36 @@
+diff --git a/libraries/AP_Motors/AP_Motors6DOF.cpp b/libraries/AP_Motors/AP_Motors6DOF.cpp
+index d024bab3fa..9c5ea3cb65 100644
+--- a/libraries/AP_Motors/AP_Motors6DOF.cpp
++++ b/libraries/AP_Motors/AP_Motors6DOF.cpp
+@@ -176,8 +176,16 @@ void AP_Motors6DOF::setup_motors(motor_frame_class frame_class, motor_frame_type
+         break;
+ 
+     case SUB_FRAME_CUSTOM:
+-        // Put your custom motor setup here
+-        //break;
++        _frame_class_string = "CUSTOM";
++        add_motor_raw_6dof(AP_MOTORS_MOT_1,     0.5f,   0.5f,   -1.0f,  -0.577f, -0.577f, -0.577f, 1);
++        add_motor_raw_6dof(AP_MOTORS_MOT_2,     -0.5f,  0.5f,   1.0f,   -0.577f,  0.577f, -0.577f, 2);
++        add_motor_raw_6dof(AP_MOTORS_MOT_3,     0.5f,   -0.5f,  1.0f,   -0.577f, -0.577f,  0.577f, 3);
++        add_motor_raw_6dof(AP_MOTORS_MOT_4,     -0.5f,  -0.5f,  -1.0f,  -0.577f,  0.577f,  0.577f, 4);
++        add_motor_raw_6dof(AP_MOTORS_MOT_5,     -0.5f,  -0.5f,  -1.0f,   0.577f, -0.577f, -0.577f, 5);
++        add_motor_raw_6dof(AP_MOTORS_MOT_6,     0.5f,   -0.5f,  1.0f,    0.577f,  0.577f, -0.577f, 6);
++        add_motor_raw_6dof(AP_MOTORS_MOT_7,     -0.5f,  0.5f,   1.0f,    0.577f, -0.577f,  0.577f, 7);
++        add_motor_raw_6dof(AP_MOTORS_MOT_8,     0.5f,   0.5f,   -1.0f,   0.577f,  0.577f,  0.577f, 8);
++        break;
+ 
+     case SUB_FRAME_SIMPLEROV_3:
+         _frame_class_string = "SIMPLEROV_3";
+diff --git a/libraries/AP_Scripting/wscript b/libraries/AP_Scripting/wscript
+index 9631514b9d..7cda0d336e 100644
+--- a/libraries/AP_Scripting/wscript
++++ b/libraries/AP_Scripting/wscript
+@@ -10,7 +10,7 @@ import os
+ 
+ # these are only used for binding generation, not compilation of the library
+ BINDING_CFLAGS="-std=c99 -Wno-error=missing-field-initializers -Wall -Werror -Wextra"
+-BINDING_CC="gcc"
++BINDING_CC="zig cc"
+ 
+ def configure(cfg):
+     cfg.env.AP_LIB_EXTRA_SOURCES['AP_Scripting'] = ['lua_generated_bindings.cpp']

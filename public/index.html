@@ -1,0 +1,225 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==" type="image/png">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>水下机器人 - 监控终端</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>🤖 水下机器人监控终端</h1>
+    <div class="status-bar">
+      <span id="stm32-status" class="status-tag status-offline">● 等待STM32连接</span>
+      <span id="v6x-status" class="status-tag status-offline">● 等待飞控连接</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel dashboard-panel">
+      <div class="viewer-container">
+        <div class="viewer-header">
+          <h2>🌊 姿态 3D</h2>
+          <span id="attitude-display" class="attitude-label attitude-waiting">⏳ 等待飞控连接...</span>
+        </div>
+        <div id="three-container">
+          <div class="stl-loading" id="stl-loading">⏳ 加载3D模型中...</div>
+        </div>
+            </div>
+
+      <div class="charts-row">
+        <div class="chart-box"><h3>Roll <span style="color:#f97316">●</span></h3><canvas id="chart-roll"></canvas></div>
+        <div class="chart-box"><h3>Pitch <span style="color:#22c55e">●</span></h3><canvas id="chart-pitch"></canvas></div>
+        <div class="chart-box"><h3>Yaw <span style="color:#3b82f6">●</span></h3><canvas id="chart-yaw"></canvas></div>
+      </div>
+
+      <div class="charts-row">
+        <div class="chart-box"><h3>Vx <span style="color:#e11d48">●</span></h3><canvas id="chart-vx"></canvas></div>
+        <div class="chart-box"><h3>Vy <span style="color:#f59e0b">●</span></h3><canvas id="chart-vy"></canvas></div>
+        <div class="chart-box"><h3>Vz <span style="color:#8b5cf6">●</span></h3><canvas id="chart-vz"></canvas></div>
+      </div>
+
+      <div class="chart-box chart-wide">
+        <h3>Depth <span style="color:#06b6d4">●</span></h3>
+        <canvas id="chart-alt"></canvas>
+      </div>
+
+      <div class="chart-box chart-wide">
+        <h3>Velocity <span style="color:#a855f7">●</span></h3>
+        <div class="speed-row"><span>Vx: <b id="vx-val">0.00</b></span><span>Vy: <b id="vy-val">0.00</b></span><span>Vz: <b id="vz-val">0.00</b></span><span>Speed: <b id="spd-val">0.00</b> m/s</span></div>
+        <canvas id="chart-speed"></canvas>
+      </div>
+
+      <details class="log-section">
+        <summary>📋 日志 <span id="log-count">(0)</span> <button id="btn-clear" class="btn-clear-small">🗑️ 清除</button></summary>
+        <div id="data-list" class="data-list"><div class="placeholder">等待数据...</div></div>
+      </details>
+
+      <details class="tx-section" open>
+        <summary>📤 发送日志 <span id="tx-count">(0)</span></summary>
+        <div id="tx-list" class="tx-list"><div class="placeholder">暂无发送数据...</div></div>
+      </details>
+    </section>
+
+    <section class="panel right-panel">
+
+      <div class="gamepad-status" id="gamepad-status">
+        <span class="gp-icon">🎮</span>
+        <span class="gp-text">等待手柄接入...</span>
+      </div>
+
+      <div class="mode-row">
+        <div class="arm-group">
+          <button class="btn-arm arm-on" data-cmd="CMD:ARM">🔓 ARM</button>
+          <button class="btn-arm arm-off arm-active" data-cmd="CMD:DISARM">🔒 DISARM</button>
+        </div>
+                <div class="mode-group">
+          <button class="btn-mode mode-active" data-mode="stabilize">S</button>
+          <button class="btn-mode" data-mode="manual">M</button>
+          <button class="btn-mode" data-mode="depth_hold">D</button>
+          
+          
+          
+          
+          
+        </div>
+      </div>
+
+      <div class="controller-body">
+        <div class="ctrl-trigger-row">
+          <div class="ctrl-trigger-box">
+            <div class="ctrl-trigger-bar" id="trigger-lt-bar"></div>
+            <span class="ctrl-trigger-val" id="trigger-lt-val">0</span>
+            <span class="ctrl-label ctrl-label-sm">LT 下潜</span>
+          </div>
+          <div class="ctrl-trigger-box">
+            <div class="ctrl-trigger-bar" id="trigger-rt-bar"></div>
+            <span class="ctrl-trigger-val" id="trigger-rt-val">0</span>
+            <span class="ctrl-label ctrl-label-sm">RT 上浮</span>
+          </div>
+        </div>
+        <div class="ctrl-shoulder-row">
+          <span class="ctrl-btn" id="gp-lb">LB</span>
+          <span class="ctrl-btn" id="gp-rb">RB</span>
+        </div>
+        <div class="ctrl-main-row">
+          <div class="ctrl-stick-box">
+            <div class="joy-circle" id="joy-left"><div class="joy-dot" id="joy-left-dot"></div><div class="joy-crosshair"></div></div>
+            <span class="ctrl-label">🕹 前/后/左/右</span>
+          </div>
+          <div class="ctrl-center">
+            <div class="ctrl-center-pad"></div>
+            <div class="ctrl-face-btns">
+              <span class="ctrl-btn face-top" id="gp-y">Y</span>
+              <span class="ctrl-btn face-right" id="gp-b">B</span>
+              <span class="ctrl-btn face-bottom" id="gp-a">A</span>
+              <span class="ctrl-btn face-left" id="gp-x">X</span>
+            </div>
+            <span class="ctrl-label ctrl-label-sm">X:ARM B:DISARM A:模式</span>
+          </div>
+          <div class="ctrl-stick-box">
+            <div class="joy-circle" id="joy-right"><div class="joy-dot" id="joy-right-dot"></div><div class="joy-crosshair"></div></div>
+            <span class="ctrl-label">🔄 待定</span>
+          </div>
+        </div>
+      </div>
+
+      <span class="mode-label" id="mode-label">Manual</span>
+
+      <details class="motor-test-section">
+        <summary>🔧 电机测试</summary>
+        <div style="display:flex;gap:12px;justify-content:center;padding:8px 0;">          <div class="motor-slider-item">
+            <span class="motor-label">M1</span>
+            <input type="range" class="motor-slider" data-ch="0" min="-48" max="52" value="0" orient="vertical">
+            <span class="motor-val" id="motor-val-0">0</span>
+          </div>          <div class="motor-slider-item">
+            <span class="motor-label">M2</span>
+            <input type="range" class="motor-slider" data-ch="1" min="-48" max="52" value="0" orient="vertical">
+            <span class="motor-val" id="motor-val-1">0</span>
+          </div>          <div class="motor-slider-item">
+            <span class="motor-label">M3</span>
+            <input type="range" class="motor-slider" data-ch="2" min="-48" max="52" value="0" orient="vertical">
+            <span class="motor-val" id="motor-val-2">0</span>
+          </div>          <div class="motor-slider-item">
+            <span class="motor-label">M4</span>
+            <input type="range" class="motor-slider" data-ch="3" min="-48" max="52" value="0" orient="vertical">
+            <span class="motor-val" id="motor-val-3">0</span>
+          </div>          <div class="motor-slider-item">
+            <span class="motor-label">M5</span>
+            <input type="range" class="motor-slider" data-ch="4" min="-48" max="52" value="0" orient="vertical">
+            <span class="motor-val" id="motor-val-4">0</span>
+          </div>          <div class="motor-slider-item">
+            <span class="motor-label">M6</span>
+            <input type="range" class="motor-slider" data-ch="5" min="-48" max="52" value="0" orient="vertical">
+            <span class="motor-val" id="motor-val-5">0</span>
+          </div>          <div class="motor-slider-item">
+            <span class="motor-label">M7</span>
+            <input type="range" class="motor-slider" data-ch="6" min="-48" max="52" value="0" orient="vertical">
+            <span class="motor-val" id="motor-val-6">0</span>
+          </div>          <div class="motor-slider-item">
+            <span class="motor-label">M8</span>
+            <input type="range" class="motor-slider" data-ch="7" min="-48" max="52" value="0" orient="vertical">
+            <span class="motor-val" id="motor-val-7">0</span>
+          </div>        </div>
+        <div style="text-align:center;margin-top:6px;"><button class="btn-motor-stop" id="btn-stop-all">🛑 全部停止</button></div>
+      </details>
+
+      <details class="cmd-section">
+        <summary>💻 指令</summary>
+        <div class="cmd-row">
+          <input type="text" id="cmd-input" placeholder="CMD:ARM / CMD:DISARM" />
+          <button id="cmd-send" class="btn-primary">发送</button>
+        </div>
+      </details>
+
+      <details class="motion-section" open>
+        <summary>🏊 运动指令</summary>
+        <div class="motion-btns">
+          <button class="btn-motion" data-cmd="FORWARD:1">⬆ 前进1m</button>
+          <button class="btn-motion" data-cmd="FORWARD:3">⬆ 前进3m</button>
+          <button class="btn-motion" data-cmd="FORWARD:5">⬆ 前进5m</button>
+          <button class="btn-motion" data-cmd="BACK:1">⬇ 后退1m</button>
+          <button class="btn-motion" data-cmd="LEFT:1">⬅ 左移1m</button>
+          <button class="btn-motion" data-cmd="RIGHT:1">➡ 右移1m</button>
+          <button class="btn-motion" data-cmd="DEPTH:0.5">⬇ 下潜0.5m</button>
+          <button class="btn-motion" data-cmd="DEPTH:1">⬇ 下潜1m</button>
+          <button class="btn-motion btn-motion-stop" data-cmd="STOP:0">🛑 停止</button>
+        </div>
+      </details>
+
+      <div class="chat-section">
+        <h2>💬 AI 对话</h2>
+        <div class="api-key-row">
+          <input type="password" id="api-key-input" placeholder="输入 DeepSeek API Key..." />
+          <button id="btn-set-key" class="btn-key">确认</button>
+          <select id="model-select" class="model-select">
+            <option value="deepseek-v4-flash">deepseek-v4-flash</option>
+            <option value="deepseek-v4-pro">deepseek-v4-pro</option>
+          </select>
+        </div>
+        <div id="chat-messages" class="chat-messages"><div class="chat-placeholder">🔑 输入 API Key 后即可开始对话</div></div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" placeholder="问机器人或数据相关的问题..." disabled />
+          <button id="btn-chat-send" class="btn-primary" disabled>发送</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>STM32: 192.168.1.55 → 192.168.1.100:8888</span>
+    <span id="connection-info">WebSocket: 未连接</span>
+  </footer>
+
+  <script src="lib/three.min.js"></script>
+  <script src="lib/OrbitControls.js"></script>
+  <script src="lib/STLLoader.js"></script>
+  <script src="lib/chart.umd.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
+
+
+
+
